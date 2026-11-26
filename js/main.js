@@ -103,8 +103,16 @@ function enterApp(user) {
   document.getElementById('scoinValue').textContent = user.scoin || 0;
   document.getElementById('coinBox').style.display = 'inline-block';
 
+  const btnSubSever = document.getElementById('btnSubSever');
+
   if (user.role === 'OWNER' || user.role === 'ADMIN') {
     document.getElementById('adminNavBtn').classList.remove('hidden');
+    
+    // HIỆN TAB SEVER KEY CHO ADMIN/OWNER
+    if (btnSubSever) {
+      btnSubSever.classList.remove('hidden');
+    }
+
     if (user.role !== 'OWNER') {
       document.querySelectorAll('.owner-only').forEach(el => el.classList.add('hidden'));
     } else {
@@ -113,6 +121,11 @@ function enterApp(user) {
     if (window.initAdminPage) window.initAdminPage(user);
   } else {
     document.getElementById('adminNavBtn').classList.add('hidden');
+    
+    // ẨN TAB SEVER KEY VỚI USER THƯỜNG
+    if (btnSubSever) {
+      btnSubSever.classList.add('hidden');
+    }
   }
 
   db.ref(`users/${user.username}`).on('value', snap => {
@@ -167,20 +180,39 @@ function bindHomeUI() {
     });
   });
 
+  // ================== SỰ KIỆN CHUYỂN TAB CON (KEY, ACC, SEVER) ==================
   document.getElementById('btnSubKey')?.addEventListener('click', () => {
     document.getElementById('btnSubKey').classList.add('active');
     document.getElementById('btnSubAcc').classList.remove('active');
+    document.getElementById('btnSubSever')?.classList.remove('active');
+    
     document.getElementById('subhome-key').style.display = 'block';
     document.getElementById('subhome-acc').style.display = 'none';
+    document.getElementById('subhome-sever').style.display = 'none';
   });
 
   document.getElementById('btnSubAcc')?.addEventListener('click', () => {
     document.getElementById('btnSubAcc').classList.add('active');
     document.getElementById('btnSubKey').classList.remove('active');
+    document.getElementById('btnSubSever')?.classList.remove('active');
+    
     document.getElementById('subhome-key').style.display = 'none';
     document.getElementById('subhome-acc').style.display = 'block';
+    document.getElementById('subhome-sever').style.display = 'none';
+    
     checkAccLockStatus(); 
   });
+
+  document.getElementById('btnSubSever')?.addEventListener('click', () => {
+    document.getElementById('btnSubSever').classList.add('active');
+    document.getElementById('btnSubKey').classList.remove('active');
+    document.getElementById('btnSubAcc').classList.remove('active');
+    
+    document.getElementById('subhome-key').style.display = 'none';
+    document.getElementById('subhome-acc').style.display = 'none';
+    document.getElementById('subhome-sever').style.display = 'block';
+  });
+  // ================================================================================
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -243,7 +275,6 @@ function bindHomeUI() {
       return flash(msg, `Bạn đã đạt giới hạn mua 15 acc/ngày. Vui lòng quay lại vào ngày mai!`);
     }
 
-    // ĐÃ SỬA GIÁ TẠI ĐÂY
     const price = 5000;
     if ((u.balance || 0) < price) {
       return flash(msg, `Số dư không đủ (cần ${formatMoney(price)}đ)`);
@@ -300,14 +331,12 @@ async function checkAccLockStatus() {
     document.getElementById('accStoreContent').classList.toggle('hidden', isLocked);
   }
 
-  // Lấy số lượng tồn kho thực tế
   const accSnap = await db.ref('shop_accounts/random').once('value');
   const totalStock = accSnap.exists() ? Object.keys(accSnap.val()).length : 0;
   
   const qtyEl = document.getElementById('randomAccQty');
   if (qtyEl) qtyEl.textContent = totalStock;
 
-  // Lấy số lượt còn lại của riêng User
   const today = new Date().toISOString().split('T')[0];
   const dailyAccCount = u.accDailyCount || {};
   const countToday = dailyAccCount[today] || 0;
